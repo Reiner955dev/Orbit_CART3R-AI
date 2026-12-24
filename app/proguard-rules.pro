@@ -1,1 +1,2 @@
-# Reglas ProGuard específicas se añadirán cuando se incorporen SDKs externos.
+# Keep Supabase Auth classes in optimized builds.
+-keep class io.github.jan.supabase.** { *; }
