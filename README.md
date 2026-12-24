@@ -8,6 +8,7 @@ La aplicación Android con Jetpack Compose incluye:
 - Ficha de aplicación y favoritos locales en memoria.
 - Perfil con inicio de sesión Google conectado al módulo Auth de Supabase.
 - Sesión persistente administrada por Supabase Auth.
+- Tabla `public.profiles` creada con RLS, políticas de lectura/actualización por propietario y creación automática del perfil al registrarse.
 - Cierre de sesión.
 - Flujo OAuth PKCE con retorno a la app mediante el enlace `linerse://auth-callback`.
 
