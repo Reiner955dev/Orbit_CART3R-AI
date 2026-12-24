@@ -2,17 +2,25 @@
 
 LinErse es una tienda Android de aplicaciones, construida como proyecto independiente.
 
-## Estado inicial
-Esta primera base contiene una interfaz Android nativa con Jetpack Compose:
-- Inicio con aplicaciones destacadas y tendencias de demostración.
-- Explorar y categorías.
-- Búsqueda local del catálogo de demostración.
-- Ficha de aplicación.
-- Favoritos locales en memoria.
-- Perfil y acceso de demostración.
-- Navegación inferior.
+## Estado actual
+La aplicación Android con Jetpack Compose incluye:
+- Inicio, explorar, categorías y búsqueda de catálogo de demostración.
+- Ficha de aplicación y favoritos locales en memoria.
+- Perfil con inicio de sesión Google conectado al módulo Auth de Supabase.
+- Sesión persistente administrada por Supabase Auth.
+- Cierre de sesión.
+- Flujo OAuth PKCE con retorno a la app mediante el enlace `linerse://auth-callback`.
 
-**Importante:** el catálogo es de demostración. Todavía no descarga APK reales, no instala paquetes y no tiene autenticación remota conectada. Esas funciones se incorporarán después de integrar un catálogo verificado, el instalador Android y Supabase con políticas de seguridad.
+**Importante:** el catálogo todavía es de demostración. No descarga APK reales ni instala paquetes. Favoritos y preferencias aún no se sincronizan con la nube.
+
+## Supabase y Google
+- Proyecto Supabase: `LinErse`.
+- Android applicationId: `com.linerse.store`.
+- Supabase Auth usa Google OAuth mediante el cliente Web configurado en Google Cloud.
+- El secreto OAuth de Google se configura únicamente en el panel de Supabase; nunca se incluye en la app ni en GitHub.
+- En Supabase Dashboard > Authentication > URL Configuration, añade `linerse://auth-callback` a **Additional Redirect URLs**.
+- En Authentication > Providers > Google, confirma que Google esté activado y que estén guardados el Web Client ID y su Client Secret.
+- En Google Cloud, el cliente Web debe conservar el callback de Supabase: `https://vhxkbbqosbgubftjiezv.supabase.co/auth/v1/callback`.
 
 ## Requisitos
 - Android Studio reciente
@@ -20,7 +28,9 @@ Esta primera base contiene una interfaz Android nativa con Jetpack Compose:
 - Android SDK 35
 
 ## Compilar
-Abre el repositorio en Android Studio y sincroniza Gradle. También puedes ejecutar el workflow de GitHub Actions para compilar el APK de depuración.
+Abre el repositorio en Android Studio y sincroniza Gradle. El workflow de GitHub Actions compila el APK de depuración y lo publica como artifact cuando se ejecuta correctamente.
 
 ## Seguridad
-No guardes claves privadas, contraseñas ni secretos de Supabase en el repositorio. Las claves de servidor deben permanecer en un entorno seguro.
+- La clave publishable de Supabase se usa en el cliente Android; nunca incluyas la clave `service_role` ni una secret key en la aplicación.
+- No guardes el Client Secret de Google ni contraseñas en el repositorio.
+- Las tablas públicas futuras deben tener RLS activado y políticas específicas antes de guardar datos de usuarios.
