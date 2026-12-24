@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.handleDeeplinks
