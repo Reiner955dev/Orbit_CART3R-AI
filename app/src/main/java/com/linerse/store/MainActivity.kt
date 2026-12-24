@@ -161,7 +161,7 @@ private fun LinErseApp() {
                 ) { padding ->
                     Box(Modifier.padding(padding)) {
                         when (tab) {
-                            Tab.HOME -> HomeScreen(favorites, { selected = it }, { tab = Tab.EXPLORE }, { tab = Tab.SEARCH })
+                            Tab.HOME -> HomeScreen(favorites, { selected = it }, { tab = Tab.EXPLORE }, { tab = Tab.SEARCH }, { category -> categoryFilter = category; tab = Tab.EXPLORE })
                             Tab.EXPLORE -> ExploreScreen(categoryFilter, { categoryFilter = it }, { selected = it })
                             Tab.SEARCH -> SearchScreen(query, { query = it }, { selected = it })
                             Tab.PROFILE -> ProfileScreen(
@@ -214,7 +214,7 @@ private fun BrandHeader(showSearch: Boolean = false, onSearch: () -> Unit = {}) 
 }
 
 @Composable
-private fun HomeScreen(favorites: List<Int>, onOpen: (StoreApp) -> Unit, onExplore: () -> Unit, onSearch: () -> Unit) {
+private fun HomeScreen(favorites: List<Int>, onOpen: (StoreApp) -> Unit, onExplore: () -> Unit, onSearch: () -> Unit, onCategory: (String) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(bottom = 26.dp)) {
         item { BrandHeader(true, onSearch) }
         item {
@@ -244,7 +244,7 @@ private fun HomeScreen(favorites: List<Int>, onOpen: (StoreApp) -> Unit, onExplo
             SectionHeading("Categorías", "Explora por lo que te gusta")
             LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(categories) { c ->
-                    Column(Modifier.width(112.dp).clip(RoundedCornerShape(19.dp)).background(Panel).clickable { onExplore() }.padding(13.dp)) {
+                    Column(Modifier.width(112.dp).clip(RoundedCornerShape(19.dp)).background(Panel).clickable { onCategory(c.name) }.padding(13.dp)) {
                         Box(Modifier.size(39.dp).clip(RoundedCornerShape(13.dp)).background(c.color.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
                             Text(c.icon, color = c.color, fontSize = 21.sp)
                         }
