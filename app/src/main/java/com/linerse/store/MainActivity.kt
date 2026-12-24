@@ -1,6 +1,7 @@
 package com.linerse.store
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -12,6 +13,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.gotrue.Auth
+import io.github.jan.supabase.gotrue.FlowType
+import io.github.jan.supabase.gotrue.SessionStatus
+import io.github.jan.supabase.gotrue.handleDeeplinks
+import io.github.jan.supabase.gotrue.providers.Google
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,6 +33,17 @@ private val Panel = Color(0xFF1B2238)
 private val Violet = Color(0xFF8B7CFF)
 private val Cyan = Color(0xFF55D6E8)
 private val Muted = Color(0xFF9AA5BD)
+
+private val supabase = createSupabaseClient(
+    supabaseUrl = BuildConfig.SUPABASE_URL,
+    supabaseKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
+) {
+    install(Auth) {
+        flowType = FlowType.PKCE
+        scheme = "linerse"
+        host = "auth-callback"
+    }
+}
 
 data class StoreApp(
     val id: Int,
@@ -52,7 +72,14 @@ private enum class Tab(val label: String, val symbol: String) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        supabase.handleDeeplinks(intent)
         setContent { LinErseApp() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        supabase.handleDeeplinks(intent)
     }
 }
 
@@ -62,6 +89,28 @@ private fun LinErseApp() {
     var selected by remember { mutableStateOf<StoreApp?>(null) }
     var query by remember { mutableStateOf("") }
     val favorites = remember { mutableStateListOf<Int>() }
+    val scope = rememberCoroutineScope()
+    var authEmail by remember { mutableStateOf<String?>(null) }
+    var authMessage by remember { mutableStateOf("Inicia sesión para sincronizar tu cuenta.") }
+    var authLoading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        supabase.gotrue.sessionStatus.collect { status ->
+            when (status) {
+                is SessionStatus.Authenticated -> {
+                    authEmail = status.session.user?.email
+                    authMessage = "Cuenta conectada y sesión protegida."
+                    authLoading = false
+                }
+                is SessionStatus.NotAuthenticated -> {
+                    authEmail = null
+                    authMessage = "Inicia sesión para sincronizar tu cuenta."
+                    authLoading = false
+                }
+                else -> Unit
+            }
+        }
+    }
 
     MaterialTheme(
         colorScheme = darkColorScheme(
@@ -118,7 +167,33 @@ private fun LinErseApp() {
                                 onQuery = { query = it },
                                 onOpen = { selected = it }
                             )
-                            Tab.PROFILE -> ProfileScreen(favoriteCount = favorites.size)
+                            Tab.PROFILE -> ProfileScreen(
+                                favoriteCount = favorites.size,
+                                email = authEmail,
+                                message = authMessage,
+                                loading = authLoading,
+                                onGoogleSignIn = {
+                                    scope.launch {
+                                        authLoading = true
+                                        authMessage = "Conectando con Google..."
+                                        try {
+                                            supabase.gotrue.loginWith(Google)
+                                        } catch (error: Exception) {
+                                            authLoading = false
+                                            authMessage = error.message ?: "No se pudo iniciar sesión. Inténtalo de nuevo."
+                                        }
+                                    }
+                                },
+                                onSignOut = {
+                                    scope.launch {
+                                        try {
+                                            supabase.gotrue.logout()
+                                        } catch (error: Exception) {
+                                            authMessage = error.message ?: "No se pudo cerrar la sesión."
+                                        }
+                                    }
+                                }
+                            )
                         }
                     }
                 }
@@ -210,24 +285,45 @@ private fun SearchScreen(query: String, onQuery: (String) -> Unit, onOpen: (Stor
 }
 
 @Composable
-private fun ProfileScreen(favoriteCount: Int) {
+private fun ProfileScreen(
+    favoriteCount: Int,
+    email: String?,
+    message: String,
+    loading: Boolean,
+    onGoogleSignIn: () -> Unit,
+    onSignOut: () -> Unit
+) {
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         Header()
         Box(
             Modifier.size(76.dp).background(Panel, CircleShape).align(Alignment.CenterHorizontally),
             contentAlignment = Alignment.Center
-        ) { Text("👤", fontSize = 32.sp) }
+        ) { Text(if (email == null) "👤" else "✓", fontSize = 32.sp, color = Cyan) }
         Spacer(Modifier.height(14.dp))
         Text("Tu espacio LinErse", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.CenterHorizontally))
-        Text("Perfil local de demostración", color = Muted, modifier = Modifier.align(Alignment.CenterHorizontally))
+        Text(email ?: "Cuenta no conectada", color = Muted, modifier = Modifier.align(Alignment.CenterHorizontally))
+        Spacer(Modifier.height(12.dp))
+        Text(message, color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(12.dp))
+        if (email == null) {
+            Button(
+                onClick = onGoogleSignIn,
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Violet)
+            ) {
+                Text(if (loading) "Conectando..." else "Continuar con Google")
+            }
+        } else {
+            OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
+                Text("Cerrar sesión")
+            }
+        }
         Spacer(Modifier.height(24.dp))
         ProfileItem("☆", "Favoritos guardados", favoriteCount.toString())
         ProfileItem("⇩", "Historial de descargas", "Aún sin actividad")
         ProfileItem("⚙", "Ajustes", "Tema e idioma próximamente")
-        Spacer(Modifier.height(20.dp))
-        Text("El inicio de sesión real se conectará con Supabase en una fase posterior.",
-            color = Muted, fontSize = 12.sp)
     }
 }
 
