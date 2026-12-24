@@ -16,11 +16,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import io.github.jan.supabase.createSupabaseClient
-import io.github.jan.supabase.gotrue.Auth
-import io.github.jan.supabase.gotrue.FlowType
-import io.github.jan.supabase.gotrue.SessionStatus
-import io.github.jan.supabase.gotrue.handleDeeplinks
-import io.github.jan.supabase.gotrue.providers.Google
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.FlowType
+import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.auth.handleDeeplinks
+import io.github.jan.supabase.auth.providers.Google
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -95,7 +95,7 @@ private fun LinErseApp() {
     var authLoading by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        supabase.gotrue.sessionStatus.collect { status ->
+        supabase.auth.sessionStatus.collect { status ->
             when (status) {
                 is SessionStatus.Authenticated -> {
                     authEmail = status.session.user?.email
@@ -177,7 +177,7 @@ private fun LinErseApp() {
                                         authLoading = true
                                         authMessage = "Conectando con Google..."
                                         try {
-                                            supabase.gotrue.loginWith(Google)
+                                            supabase.auth.signInWith(Google)
                                         } catch (error: Exception) {
                                             authLoading = false
                                             authMessage = error.message ?: "No se pudo iniciar sesión. Inténtalo de nuevo."
@@ -187,7 +187,7 @@ private fun LinErseApp() {
                                 onSignOut = {
                                     scope.launch {
                                         try {
-                                            supabase.gotrue.logout()
+                                            supabase.auth.signOut()
                                         } catch (error: Exception) {
                                             authMessage = error.message ?: "No se pudo cerrar la sesión."
                                         }
